@@ -116,6 +116,49 @@ def download_book(book_id):
     print(f"Book {book_id} saved to '{output_path}'.")
     return output_path
 
+# ========== BONUS: AUTHOR & CATEGORY ==========
+def get_books_by_author(author_name):
+    """Recherche tous les livres d'un auteur dans le catalogue."""
+    if not os.path.exists(CATALOG_PATH):
+        print(f"Error: Catalog file not found at '{CATALOG_PATH}'.")
+        sys.exit(1)
+
+    books = []
+    with open(CATALOG_PATH, encoding="utf-8") as f:
+        reader = csv.DictReader(f)
+        for row in reader:
+            if author_name.lower() in row.get("Authors", "").lower():
+                book_id = row.get("Text#")
+                if book_id:
+                    books.append((int(book_id), {
+                        "id": book_id,
+                        "title": row.get("Title", ""),
+                        "authors": row.get("Authors", ""),
+                        "bookshelves": row.get("Bookshelves", "")
+                    }))
+    return books
+
+def get_books_by_category(category_name):
+    """Recherche tous les livres d'une categorie dans le catalogue."""
+    if not os.path.exists(CATALOG_PATH):
+        print(f"Error: Catalog file not found at '{CATALOG_PATH}'.")
+        sys.exit(1)
+
+    books = []
+    with open(CATALOG_PATH, encoding="utf-8") as f:
+        reader = csv.DictReader(f)
+        for row in reader:
+            if category_name.lower() in row.get("Bookshelves", "").lower():
+                book_id = row.get("Text#")
+                if book_id:
+                    books.append((int(book_id), {
+                        "id": book_id,
+                        "title": row.get("Title", ""),
+                        "authors": row.get("Authors", ""),
+                        "bookshelves": row.get("Bookshelves", "")
+                    }))
+    return books
+
 def clean_text(text, lower=False):
     """
     Nettoie un texte brut de Project Gutenberg.
@@ -233,6 +276,10 @@ def create_parser():
                        help="Affiche les informations d'un livre.")
     group.add_argument("--download", type=int, metavar="ID",
                        help="Telecharge un livre depuis Project Gutenberg.")
+    group.add_argument("--author", type=str, metavar="NAME",
+                       help="[BONUS] Telecharge tous les livres d'un auteur.")
+    group.add_argument("--category", type=str, metavar="CATEGORY",
+                       help="[BONUS] Telecharge tous les livres d'une categorie.")
     group.add_argument("--clean", type=str, metavar="TEXT",
                        help="Nettoie un texte Gutenberg.")
     group.add_argument("--tokenize", type=str, metavar="TEXT",
@@ -265,6 +312,30 @@ def main():
 
     elif args.download:
         download_book(args.download)
+
+    elif args.author:
+        books = get_books_by_author(args.author)
+        if books:
+            print(f"Found {len(books)} book(s) by {args.author}:")
+            for book_id, info in books[:10]:
+                download_book(book_id)
+                print(f"  - {info['title']} (ID: {book_id})")
+            if len(books) > 10:
+                print(f"  ... and {len(books) - 10} more books")
+        else:
+            print(f"No books found by author: {args.author}")
+
+    elif args.category:
+        books = get_books_by_category(args.category)
+        if books:
+            print(f"Found {len(books)} book(s) in category {args.category}:")
+            for book_id, info in books[:10]:
+                download_book(book_id)
+                print(f"  - {info['title']} (ID: {book_id})")
+            if len(books) > 10:
+                print(f"  ... and {len(books) - 10} more books")
+        else:
+            print(f"No books found in category: {args.category}")
 
     elif args.clean is not None:
         print(clean_text(args.clean, lower=args.lower))
